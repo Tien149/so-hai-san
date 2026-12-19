@@ -58,6 +58,10 @@
       ],
       "icon": "icon.ico",
       "executableName": "SoHaiSan"
-    }
+    },
+    "electronLanguages": [
+      "vi",
+      "en-US"
+    ]
   }
 }

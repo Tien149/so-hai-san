@@ -14,3 +14,30 @@ jobs:
         working-directory: desktop
       - run: node test/smoke.mjs
         working-directory: desktop
+  mo-app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm run build:offline
+        working-directory: web
+      - run: npm ci && npx electron-builder --win --x64
+        working-directory: desktop
+      - name: Mở app thật và kiểm tra
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\win-unpacked\SoHaiSan.exe" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 2
+            try { $r = Invoke-RestMethod http://127.0.0.1:47321/api/status; $ok = $true; break } catch {}
+          }
+          if (-not $ok) { throw "App không mở được máy chủ" }
+          "status: $($r | ConvertTo-Json -Compress)"
+          $html = Invoke-WebRequest http://127.0.0.1:47321/ -UseBasicParsing
+          if ($html.Content -notmatch 'root') { throw "Không tải được giao diện" }
+          Get-ChildItem "$env:APPDATA\SoHaiSan\du-lieu" | Select-Object -First 3
+          Stop-Process -Id $p.Id -Force
+          "APP CHẠY ỔN"
