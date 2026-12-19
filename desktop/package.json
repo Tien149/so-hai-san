@@ -1,0 +1,67 @@
+{
+  "name": "so-hai-san",
+  "productName": "Sổ Hải Sản",
+  "version": "1.0.0",
+  "description": "Sổ Hải Sản - quản lý bán hàng, nhập hàng, kho, công nợ, lời lỗ. Chạy offline trên máy.",
+  "author": "Tien",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "web": "cd ../web && npm run build:offline",
+    "thu": "node server/run.mjs",
+    "app": "npm run web && electron .",
+    "dong-goi": "sh dong-goi.sh"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.3.16",
+    "bcryptjs": "3.0.3"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "vn.sohaisan.app",
+    "productName": "Sổ Hải Sản",
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.mjs",
+      "server/**/*",
+      "!server/run.mjs",
+      "web/**/*",
+      "icon.ico",
+      "package.json",
+      {
+        "from": "../supabase/migrations",
+        "to": "migrations",
+        "filter": [
+          "*.sql"
+        ]
+      },
+      "!node_modules/@electric-sql/pglite/dist/*.tar.gz",
+      "!node_modules/@electric-sql/pglite/dist/**/*.map",
+      "!node_modules/@electric-sql/pglite/dist/**/*.d.ts",
+      "!node_modules/@electric-sql/pglite/dist/**/*.cjs"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "executableName": "SoHaiSan"
+    },
+    "electronLanguages": [
+      "vi",
+      "en-US"
+    ]
+  }
+}
