@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useApp } from '../lib/app'
-import { supabase, must, showLogin } from '../lib/supabase'
+import { supabase, must, showLogin, OFFLINE } from '../lib/supabase'
+import { local } from '../lib/local-client'
+import { dateTime } from '../lib/format'
 import { money, parseMoney, plain } from '../lib/format'
 import { MoneyInput } from '../components/ui'
 
@@ -55,7 +57,45 @@ export default function Settings() {
           <div className="c6"><button className="btn" type="submit">Đổi mật khẩu</button></div>
         </form>
       </div>
+      {OFFLINE && <Backup owner={owner} />}
       {app.memberships.length > 0 && owner && <p className="sub">Muốn mở thêm quán (chi nhánh)? Đăng xuất là chưa cần: vào <a href="/quan-moi">tạo quán mới</a>, sau đó đổi quán ở tên quán phía trên cùng.</p>}
+    </>
+  )
+}
+
+/** Bản trên máy: sao lưu và khôi phục dữ liệu */
+function Backup({ owner }: { owner: boolean }) {
+  const app = useApp()
+  const [st, setSt] = useState<{ backupDir: string; lastBackup: { file: string; at: string } | null } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const load = () => void local.status().then(r => r.data && setSt(r.data))
+  useEffect(load, [])
+  const now = async () => {
+    setBusy(true)
+    try { const r = await must(local.backupNow()); app.toast('Đã sao lưu: ' + r.file.split(/[\\/]/).pop()); load() } catch (e) { app.fail(e) } finally { setBusy(false) }
+  }
+  const restore = async () => {
+    setBusy(true)
+    try {
+      const r = await must(local.restore())
+      if (r.cancelled) return
+      app.toast('Đã khôi phục dữ liệu'); window.setTimeout(() => location.reload(), 800)
+    } catch (e) { app.fail(e) } finally { setBusy(false) }
+  }
+  return (
+    <>
+      <h2>Sao lưu dữ liệu</h2>
+      <div className="card stack">
+        <div className="sub">Dữ liệu nằm trên máy này. Mỗi ngày app tự chép một bản sao lưu vào thư mục <b>{st?.backupDir || '…'}</b> (giữ 60 bản gần nhất).
+          Nên chép thư mục này sang USB hoặc Google Drive mỗi tuần, phòng khi hỏng máy.</div>
+        <div className="sub">Lần sao lưu gần nhất: <b>{st?.lastBackup ? dateTime(st.lastBackup.at) : 'chưa có'}</b></div>
+        <div className="row-actions">
+          <button type="button" className="btn" disabled={busy} onClick={() => void now()}>Sao lưu ngay</button>
+          <button type="button" className="btn ghost" onClick={() => void local.openBackups()}>Mở thư mục sao lưu</button>
+          {owner && <button type="button" className="btn ghost" disabled={busy} onClick={() => void restore()}>Khôi phục từ file sao lưu…</button>}
+        </div>
+        {owner && <div className="sub">Khôi phục sẽ thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file đã chọn (app tự sao lưu bản hiện tại trước khi thay).</div>}
+      </div>
     </>
   )
 }

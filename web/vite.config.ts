@@ -2,10 +2,11 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    VitePWA({
+    // bản offline (Windows) không cần service worker
+    mode !== 'offline' && VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
@@ -26,5 +27,6 @@ export default defineConfig({
       workbox: { navigateFallback: '/index.html', maximumFileSizeToCacheInBytes: 4 * 1024 * 1024 },
     }),
   ],
+  resolve: mode === 'offline' ? { alias: { 'virtual:pwa-register': '/src/lib/no-pwa.ts' } } : undefined,
   test: { environment: 'node' },
-} as never)
+}) as never)

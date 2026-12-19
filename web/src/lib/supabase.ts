@@ -1,12 +1,17 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { localClient } from './local-client'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
-export const configured = Boolean(url && key)
-export const supabase = createClient(url || 'http://localhost:54321', key || 'missing-key', {
-  auth: { persistSession: true, autoRefreshToken: true },
-})
+/** Bản offline chạy trên máy Windows (build bằng: npm run build:offline) */
+export const OFFLINE = import.meta.env.VITE_OFFLINE === '1'
+export const configured = OFFLINE || Boolean(url && key)
+export const supabase: SupabaseClient = OFFLINE
+  ? localClient as unknown as SupabaseClient
+  : createClient(url || 'http://localhost:54321', key || 'missing-key', {
+    auth: { persistSession: true, autoRefreshToken: true },
+  })
 
 /** Chuyển lỗi Supabase/Postgres sang câu tiếng Việt dễ hiểu */
 export function errText(e: unknown): string {
